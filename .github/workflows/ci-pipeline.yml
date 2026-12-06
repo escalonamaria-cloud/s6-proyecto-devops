@@ -43,7 +43,7 @@ jobs:
 
       
       - name: Escaneo de vulnerabilidades con Trivy (DevSecOps)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@master
         with:
           image-ref: 's6-proyecto-devops-api:latest'
           format: 'table'
