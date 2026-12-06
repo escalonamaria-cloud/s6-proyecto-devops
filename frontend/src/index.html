@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Catálogo Administrativo - DevOps</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f4f6f9; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .badge { padding: 4px 8px; border-radius: 4px; background: #28a745; color: white; font-size: 12px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Catálogo de Documentos Administrativos</h1>
+        <p>Estado de la API: <span id="estado" class="badge">Verificando...</span></p>
+        <label for="filtro">Filtrar por categoría: </label>
+        <select id="filtro" onchange="cargarDocumentos()">
+            <option value="">Todas</option>
+            <option value="Normativa">Normativa</option>
+            <option value="Seguridad">Seguridad</option>
+            <option value="Operaciones">Operaciones</option>
+        </select>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Título</th><th>Categoría</th><th>Versión</th></tr>
+            </thead>
+            <tbody id="tabla-docs"></tbody>
+        </table>
+    </div>
+    <script>
+        async function verificarSalud() {
+            try {
+                const res = await fetch('/health');
+                const data = await res.json();
+                document.getElementById('estado').textContent = data.status === 'ok' ? 'En línea (OK)' : 'Error';
+            } catch {
+                document.getElementById('estado').textContent = 'Sin conexión';
+                document.getElementById('estado').style.background = '#dc3545';
+            }
+        }
+        async function cargarDocumentos() {
+            const cat = document.getElementById('filtro').value;
+            const url = cat ? `/api/documentos?categoria=${cat}` : '/api/documentos';
+            const res = await fetch(url);
+            const data = await res.json();
+            const tbody = document.getElementById('tabla-docs');
+            tbody.innerHTML = data.documentos.map(d =>
+                `<tr><td>${d.id}</td><td>${d.titulo}</td><td>${d.categoria}</td><td>${d.version}</td></tr>`
+            ).join('');
+        }
+        verificarSalud();
+        cargarDocumentos();
+    </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+name: Pipeline CI/CD - Catálogo de Documentos
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ci-cd-simulado:
+    name: Build, Test, Validación IaC y Deploy Simulado
+    runs-on: ubuntu-latest
+
+    steps:
+     
+      - name: Checkout del código fuente
+        uses: actions/checkout@v4
+
+  
+      - name: Configurar entorno Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      
+      - name: Instalar dependencias y ejecutar pruebas de API
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r api/requirements.txt
+          pytest -v api/tests/
+
+      
+      - name: Preparar variables de entorno para validación
+        run: cp .env.example .env
+
+     
+      - name: Validar archivo compose.yaml
+        run: docker compose config
+
+      
+      - name: Construir imágenes Docker (Frontend y API)
+        run: docker compose build
+
+      
+      - name: Escaneo de vulnerabilidades con Trivy (DevSecOps)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 's6-proyecto-devops-api:latest'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      
+      - name: Despliegue simulado y prueba de humo (Deploy)
+        run: |
+          echo "Iniciando despliegue controlado en entorno simulado..."
+          docker compose up -d
+          sleep 10
+          docker compose ps
+          echo "Verificando endpoint /health a través del frontend..."
+          curl -f http://localhost:8080/health
+          echo "Verificando endpoint contextual /api/documentos..."
+          curl -f http://localhost:8080/api/documentos
+          echo "Deteniendo entorno simulado de forma ordenada..."
+          docker compose down
